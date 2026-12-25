@@ -1,0 +1,56 @@
+# Home Assistant and a simulated V380 camera, started from scratch on every run.
+# The commands are in Taskfile.yml.
+name: ha-v380-bench
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:${HOME_ASSISTANT_VERSION}
+    attach: false
+    depends_on:
+      camera:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18124:8123"
+    tmpfs:
+      - /config
+    volumes:
+      - ../custom_components/v380:/config/custom_components/v380:ro
+    healthcheck:
+      test: curl --fail --silent http://localhost:8123/api/onboarding
+      interval: 2s
+      start_period: 3m
+
+  camera:
+    build: camera
+    attach: false
+    healthcheck:
+      test: nc -z 127.0.0.1 9999
+      interval: 2s
+      start_period: 10s
+
+  tests:
+    build: tests
+    depends_on:
+      homeassistant:
+        condition: service_healthy
+    environment:
+      HOME_ASSISTANT_VERSION: ${HOME_ASSISTANT_VERSION}
+    volumes:
+      - ../specs:/specs:ro
+
+  # The checks that need nothing running: style, and the rules of the repository.
+  checks:
+    build: tests
+    profiles: [checks]
+    network_mode: none
+    working_dir: /repo
+    volumes:
+      - ..:/repo:ro
+    command: sh -c "ruff check . && ruff format --check . && pytest -q checks"
+
+  # Home Assistant's own check of an integration.
+  hassfest:
+    image: ghcr.io/home-assistant/hassfest
+    profiles: [checks]
+    volumes:
+      - ..:/github/workspace:ro
