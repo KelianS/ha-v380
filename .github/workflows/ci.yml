@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  COMPOSE_FILE: bench/compose.yml
+
+jobs:
+  bench:
+    name: Bench (Home Assistant ${{ matrix.home-assistant }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The version of bench/.env, and the oldest one hacs.json accepts.
+        home-assistant: [pinned, "2026.11.1"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Play every scenario
+        run: |
+          [ "$VERSION" = pinned ] || export HOME_ASSISTANT_VERSION="$VERSION"
+          docker compose up --build --exit-code-from tests
+        env:
+          VERSION: ${{ matrix.home-assistant }}
+      - name: Show what the containers said
+        if: failure()
+        run: docker compose logs --tail 200
+
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Style and rules of the repository
+        run: docker compose run --rm --build checks
+      - name: Hassfest
+        run: docker compose run --rm hassfest
+
+  hacs:
+    name: HACS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        with:
+          category: integration
+          comment: false
+          # Needed only to enter the catalogue: topics on the GitHub repository.
+          ignore: topics
