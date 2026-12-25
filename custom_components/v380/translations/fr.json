@@ -1,0 +1,71 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter une caméra V380",
+        "description": "Utilisez le compte que vous avez donné à la caméra dans l'application V380.",
+        "data": {
+          "host": "Adresse",
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe"
+        }
+      },
+      "number": {
+        "title": "Quel est le numéro de la caméra ?",
+        "description": "La caméra ne l'a pas donné. L'application V380 l'affiche.",
+        "data": {
+          "number": "Numéro de l'appareil"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Le mot de passe a changé",
+        "description": "La caméra {name} a refusé son mot de passe. Saisissez celui qu'elle a maintenant.",
+        "data": {
+          "password": "Mot de passe"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "La caméra a refusé ce nom d'utilisateur ou ce mot de passe. Vérifiez-les avant de réessayer : certaines caméras se bloquent après quelques erreurs.",
+      "no_v380": "Aucune caméra V380 ne répond à cette adresse.",
+      "cannot_connect": "Rien ne répond à cette adresse. La caméra est-elle allumée, et sur le réseau ?",
+      "wrong_number": "La caméra ne connaît pas ce numéro. Vérifiez-le dans l'application V380."
+    },
+    "abort": {
+      "already_configured": "Cette caméra est déjà dans Home Assistant.",
+      "reauth_successful": "La caméra a accepté le nouveau mot de passe."
+    }
+  },
+  "entity": {
+    "button": {
+      "pan_left": {
+        "name": "Tourner à gauche"
+      },
+      "pan_right": {
+        "name": "Tourner à droite"
+      },
+      "tilt_up": {
+        "name": "Lever"
+      },
+      "tilt_down": {
+        "name": "Baisser"
+      }
+    },
+    "number": {
+      "step": {
+        "name": "Durée d'un pas"
+      }
+    }
+  },
+  "exceptions": {
+    "does_not_answer": {
+      "message": "La caméra ne répond pas. Est-elle allumée, et sur le réseau ?"
+    },
+    "password_refused": {
+      "message": "La caméra a refusé son mot de passe. Home Assistant vous demande le nouveau dans Paramètres, Appareils et services."
+    },
+    "another_camera": {
+      "message": "Une autre caméra V380 répond à cette adresse. Supprimez celle-ci, puis ajoutez-la de nouveau."
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "domain": "v380",
+  "name": "V380",
+  "codeowners": ["@KelianS"],
+  "config_flow": true,
+  "documentation": "https://github.com/KelianS/ha-v380",
+  "integration_type": "device",
+  "iot_class": "assumed_state",
+  "issue_tracker": "https://github.com/KelianS/ha-v380/issues",
+  "version": "0.1.0"
+}

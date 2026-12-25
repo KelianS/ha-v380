@@ -1,0 +1,13 @@
+{
+  "entity": {
+    "button": {
+      "pan_left": { "default": "mdi:chevron-left" },
+      "pan_right": { "default": "mdi:chevron-right" },
+      "tilt_up": { "default": "mdi:chevron-up" },
+      "tilt_down": { "default": "mdi:chevron-down" }
+    },
+    "number": {
+      "step": { "default": "mdi:timer-outline" }
+    }
+  }
+}

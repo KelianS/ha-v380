@@ -1,0 +1,71 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a V380 camera",
+        "description": "Use the account you gave the camera in the V380 application.",
+        "data": {
+          "host": "Address",
+          "username": "User name",
+          "password": "Password"
+        }
+      },
+      "number": {
+        "title": "What is the number of the camera?",
+        "description": "The camera did not give it. The V380 application shows it.",
+        "data": {
+          "number": "Device number"
+        }
+      },
+      "reauth_confirm": {
+        "title": "The password changed",
+        "description": "The camera {name} refused its password. Type the one it has now.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The camera refused this user name or password. Check them before you try again: some cameras lock after a few mistakes.",
+      "no_v380": "No V380 camera answers at this address.",
+      "cannot_connect": "Nothing answers at this address. Is the camera switched on, and on the network?",
+      "wrong_number": "The camera does not know this number. Check it in the V380 application."
+    },
+    "abort": {
+      "already_configured": "This camera is already in Home Assistant.",
+      "reauth_successful": "The camera took the new password."
+    }
+  },
+  "entity": {
+    "button": {
+      "pan_left": {
+        "name": "Pan left"
+      },
+      "pan_right": {
+        "name": "Pan right"
+      },
+      "tilt_up": {
+        "name": "Tilt up"
+      },
+      "tilt_down": {
+        "name": "Tilt down"
+      }
+    },
+    "number": {
+      "step": {
+        "name": "Step duration"
+      }
+    }
+  },
+  "exceptions": {
+    "does_not_answer": {
+      "message": "The camera does not answer. Is it switched on, and on the network?"
+    },
+    "password_refused": {
+      "message": "The camera refused its password. Home Assistant asks you for the new one in Settings, Devices & services."
+    },
+    "another_camera": {
+      "message": "Another V380 camera answers at this address. Remove this one, then add it again."
+    }
+  }
+}
