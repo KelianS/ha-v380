@@ -48,11 +48,10 @@ folder, restart.
 [`specs/`](specs/) says what works. Every line of it is played on a real Home Assistant, with a
 simulated camera that takes a login as a real one was recorded to.
 
-On one real V380 Pro: left is left and up is up, a step stops by itself, and **Step duration** changes
-how far it goes.
+On one real V380 Pro: it gives its number by itself, left is left and up is up, a step stops by itself,
+and **Step duration** changes how far it goes.
 
-Still to show: that a camera gives its number without an account, which saves you from typing it, and
-other models.
+Still to show: other models.
 
 ## Where it comes from
 
