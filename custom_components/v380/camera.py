@@ -27,6 +27,9 @@ OPEN_VIDEO, START_VIDEO = 301, 303
 VIDEO = 0x7F
 # The camera obeys only who is watching its video.
 FRAMES_BEFORE = 5
+# One packet may turn the head for a moment only: prsyahmi/v380 holds a move by
+# sending it again with each picture, 20 a second.
+SECONDS_BETWEEN = 0.05
 # The time the camera needs to take a packet in before the line closes.
 SECONDS_AFTER = 0.2
 
@@ -129,9 +132,12 @@ class Camera:
         try:
             async with asyncio.timeout(ANSWER_SECONDS):
                 await self._async_watch_video(reader, writer, ticket)
-            writer.write(_head_packet(direction))
             try:
-                await _async_keep_watching(reader, seconds)
+                with suppress(TimeoutError):
+                    async with asyncio.timeout(seconds):
+                        while not reader.at_eof():
+                            writer.write(_head_packet(direction))
+                            await _async_keep_watching(reader, SECONDS_BETWEEN)
             finally:
                 # Whatever happens, a head that was sent off is told to stop.
                 writer.write(_head_packet(STOP))
