@@ -129,7 +129,8 @@ class V380ConfigFlow(ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(str(self._number))
         self._abort_if_unique_id_configured(updates={CONF_HOST: host})
         return self.async_create_entry(
-            title=f"V380 {self._number}",
+            # Not its number: Home Assistant names buttons after it, and logs names.
+            title="V380",
             data=self._account | {CONF_NUMBER: self._number},
         )
 

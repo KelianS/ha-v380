@@ -5,7 +5,7 @@ The protocol as Vyzio's client speaks it, itself read from prsyahmi/v380.
 
 import asyncio
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import re
 import secrets
 import string
@@ -96,9 +96,9 @@ class Camera:
     """A camera and its account."""
 
     host: str
-    number: int
+    number: int = field(repr=False)
     username: str
-    password: str
+    password: str = field(repr=False)
 
     async def async_log_in(self) -> int:
         """Return the ticket the camera gives to its account."""
