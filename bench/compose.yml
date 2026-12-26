@@ -50,7 +50,7 @@ services:
 
   # Home Assistant's own check of an integration.
   hassfest:
-    image: ghcr.io/home-assistant/hassfest
+    image: ghcr.io/home-assistant/hassfest:${HOME_ASSISTANT_VERSION}
     profiles: [checks]
     volumes:
       - ..:/github/workspace:ro

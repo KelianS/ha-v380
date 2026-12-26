@@ -26,12 +26,13 @@ jobs:
       fail-fast: false
       matrix:
         # The version of bench/.env, and the oldest one hacs.json accepts.
-        home-assistant: [pinned, "2026.11.1"]
+        home-assistant: [pinned, oldest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Play every scenario
         run: |
-          [ "$VERSION" = pinned ] || export HOME_ASSISTANT_VERSION="$VERSION"
+          [ "$VERSION" = pinned ] ||
+            export HOME_ASSISTANT_VERSION="$(jq --raw-output .homeassistant hacs.json)"
           docker compose up --build --exit-code-from tests
         env:
           VERSION: ${{ matrix.home-assistant }}
