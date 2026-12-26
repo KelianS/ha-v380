@@ -44,8 +44,8 @@ Restart Home Assistant, then go to **Settings > Devices & services > Add integra
 To update: the same, and a restart. To remove it: delete your cameras on that same page, delete the
 folder, restart.
 
-If you installed the earlier `v380`: remove the camera, delete `custom_components/v380`, install, then
-add the camera again.
+If you installed the earlier `v380`: remove the camera, uninstall it in the Marketplace (or delete
+`custom_components/v380` if you used the command), install, then add the camera again.
 
 ## Not proven on a real camera
 
