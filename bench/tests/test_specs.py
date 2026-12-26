@@ -66,8 +66,8 @@ def sentence(home_assistant: HomeAssistant, place: str) -> str:
         "frontend/get_translations",
         language="en",
         category="config",
-        integration=["v380"],
-    )["resources"][f"component.v380.config.{place}"]
+        integration=["v380_local"],
+    )["resources"][f"component.v380_local.config.{place}"]
 
 
 def turned(step: str | None) -> set[tuple[str, ...]]:
@@ -113,8 +113,8 @@ def in_home_assistant_with_its_arrows(
         if camera in device["config_entries"]
     ]
     icons = home_assistant.ask(
-        "frontend/get_icons", category="entity", integration=["v380"]
-    )["resources"]["v380"]["button"]
+        "frontend/get_icons", category="entity", integration=["v380_local"]
+    )["resources"]["v380_local"]["button"]
     arrows = {
         entity["original_name"]: icons[entity["translation_key"]]["default"]
         for entity in home_assistant.ask("config/entity_registry/list")
@@ -274,7 +274,10 @@ def another_camera_takes_its_address() -> None:
 def told_after_the_press(error: dict[str, Any] | None, what: str) -> None:
     key, words = TOLD_AFTER_A_PRESS[what]
     assert error
-    assert (error["translation_domain"], error["translation_key"]) == ("v380", key)
+    assert (error["translation_domain"], error["translation_key"]) == (
+        "v380_local",
+        key,
+    )
     assert error["message"].startswith(words)
 
 
@@ -296,7 +299,8 @@ def asks_for_the_new_password(
         lambda: [
             dialog
             for dialog in home_assistant.ask("config_entries/flow/progress")
-            if (dialog["handler"], dialog["context"]["source"]) == ("v380", "reauth")
+            if (dialog["handler"], dialog["context"]["source"])
+            == ("v380_local", "reauth")
         ],
         "The question",
     )
