@@ -44,17 +44,13 @@ folder, restart.
 ## Not proven on a real camera
 
 [`specs/`](specs/) says what works. Every line of it is played on a real Home Assistant, with a
-simulated camera that takes a login as a real one was recorded to:
-
-```sh
-docker compose -f bench/compose.yml up --build --exit-code-from tests
-```
+simulated camera that takes a login as a real one was recorded to.
 
 A real camera still has to show:
 
-- that the head stops when it is told to, and how far it turns in one step;
-- that left is left: the directions were found by turning a real camera, and are the other way
-  round in the client they come from;
+- how long and how far a step turns its head. What ends a move was never measured: the head is
+  sent its direction again and again for the time of the step, then a stop;
+- that left is left, and up is up;
 - that it gives its number without an account, which saves you from typing it;
 - how it opens its video, which nobody recorded.
 

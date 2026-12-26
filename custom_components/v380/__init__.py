@@ -79,5 +79,5 @@ async def async_setup_entry(hass: HomeAssistant, entry: V380ConfigEntry) -> bool
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: V380ConfigEntry) -> bool:
-    """Unload one camera."""
+    """Remove its arrows: nothing stays open between two presses."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

@@ -1,4 +1,4 @@
-"""The four arrows, named as Home Assistant names those of Tapo cameras."""
+"""The four arrows of a camera."""
 
 from dataclasses import dataclass
 

@@ -9,9 +9,8 @@ A bug starts with the scenario that shows it. What the user cannot see starts at
 
 ## Try it
 
-`task up` starts a new Home Assistant on <http://localhost:18124>, with a simulated camera at the
-address `camera` (account `fixture-user`, password `fixture-pass`) and the code of your working copy.
-`task down` forgets it.
+After `task up`, add the simulated camera: address `camera`, user name `fixture-user`, password
+`fixture-pass`.
 
 ## Rules
 

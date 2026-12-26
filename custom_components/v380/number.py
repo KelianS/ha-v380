@@ -38,11 +38,11 @@ class Step(NumberEntity):
 
     @property
     def native_value(self) -> float:
-        """Return the step."""
+        """Read it where Home Assistant keeps the camera."""
         return self._head.step_ms
 
     async def async_set_native_value(self, value: float) -> None:
-        """Set the step."""
+        """Keep it with the camera, so that it outlives a restart."""
         self.hass.config_entries.async_update_entry(
             self._head.entry, options={CONF_STEP: value}
         )
