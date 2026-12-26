@@ -7,8 +7,7 @@ Integrations like "V380 Cloud" go through the maker's servers; this one speaks d
 This project is not affiliated with Home Assistant or the maker of V380.
 
 > [!NOTE]
-> Early version, played on a simulated camera only. See
-> [what a real camera still has to show](#not-proven-on-a-real-camera).
+> Early version, tried on one real camera. See [what is proven](#what-is-proven).
 
 ## The problem
 
@@ -44,21 +43,16 @@ Restart Home Assistant, then go to **Settings > Devices & services > Add integra
 To update: the same, and a restart. To remove it: delete your cameras on that same page, delete the
 folder, restart.
 
-If you installed the earlier `v380`: remove the camera, uninstall it in the Marketplace (or delete
-`custom_components/v380` if you used the command), install, then add the camera again.
-
-## Not proven on a real camera
+## What is proven
 
 [`specs/`](specs/) says what works. Every line of it is played on a real Home Assistant, with a
 simulated camera that takes a login as a real one was recorded to.
 
-A real camera still has to show:
+On one real V380 Pro: left is left and up is up, a step stops by itself, and **Step duration** changes
+how far it goes.
 
-- how long and how far a step turns its head. What ends a move was never measured: the head is
-  sent its direction again and again for the time of the step, then a stop;
-- that left is left, and up is up;
-- that it gives its number without an account, which saves you from typing it;
-- how it opens its video, which nobody recorded.
+Still to show: that a camera gives its number without an account, which saves you from typing it, and
+other models.
 
 ## Where it comes from
 
