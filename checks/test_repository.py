@@ -8,7 +8,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).parent.parent
-TRANSLATIONS = ROOT / "custom_components/v380/translations"
+TRANSLATIONS = ROOT / "custom_components/v380_local/translations"
 
 # A scenario is read by someone who does not code.
 JARGON = re.compile(

@@ -14,7 +14,7 @@ services:
     tmpfs:
       - /config
     volumes:
-      - ../custom_components/v380:/config/custom_components/v380:ro
+      - ../custom_components/v380_local:/config/custom_components/v380_local:ro
     healthcheck:
       test: curl --fail --silent http://localhost:8123/api/onboarding
       interval: 2s

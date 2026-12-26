@@ -73,7 +73,7 @@ class HomeAssistant:
 
     def add_camera(self, **answers: Any) -> Dialog:
         """Fill in the dialog that adds a camera, with its own account by default."""
-        dialog = Dialog(self, self.post(Dialog.PATH, {"handler": "v380"}))
+        dialog = Dialog(self, self.post(Dialog.PATH, {"handler": "v380_local"}))
         dialog.answer(**({"host": socket.gethostbyname("camera")} | ACCOUNT | answers))
         return dialog
 
@@ -82,7 +82,7 @@ class HomeAssistant:
         [named] = [
             entity["entity_id"]
             for entity in self.ask("config/entity_registry/list")
-            if entity["platform"] == "v380" and entity["original_name"] == name
+            if entity["platform"] == "v380_local" and entity["original_name"] == name
         ]
         return named
 
@@ -178,7 +178,7 @@ def _nothing_left_behind(home_assistant: HomeAssistant) -> Iterator[None]:
     """Start from a camera out of its box, and remove it from Home Assistant after."""
     ask_camera("new")
     yield
-    for entry in home_assistant.get("config/config_entries/entry?domain=v380"):
+    for entry in home_assistant.get("config/config_entries/entry?domain=v380_local"):
         home_assistant.delete(f"config/config_entries/entry/{entry['entry_id']}")
     # Home Assistant must never log an account, nor the number of a camera.
     logged = json.dumps(

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- under a roof, a camera that turns its head both ways -->
+  <circle cx="128" cy="182" r="52" fill="#18BCF2"/>
+  <circle cx="138" cy="182" r="18" fill="none" stroke="#fff" stroke-width="14"/>
+  <path d="M48 152 27 182l21 30M208 152 229 182l-21 30" fill="none" stroke="#18BCF2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33 107 128 33l95 74" fill="none" stroke="#FF8E1A" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
