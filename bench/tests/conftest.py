@@ -52,11 +52,18 @@ class HomeAssistant:
         response.raise_for_status()
 
     def is_running(self) -> bool:
-        """Whether it has finished starting."""
+        """Whether it has finished starting, its Marketplace too.
+
+        Once Home Assistant says it is running, its Marketplace reads its catalogue
+        and holds everything for up to 0.2 second: nothing in it can send on time.
+        """
         try:
-            return self.get("config")["state"] == "RUNNING"
-        except requests.RequestException:
+            if self.get("config")["state"] != "RUNNING":
+                return False
+            marketplace = self._ask("marketplace/info")
+        except OSError, ValueError, websocket.WebSocketException:
             return False
+        return marketplace.get("result", {}).get("stage") == "running"
 
     def ask(self, question: str, **details: Any) -> Any:
         """Ask what the pages ask."""
