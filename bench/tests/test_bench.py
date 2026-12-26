@@ -1,12 +1,10 @@
 """What the scenarios do not say: the bench itself, and what the user cannot see."""
 
-from concurrent.futures import ThreadPoolExecutor
-import json
 import os
 import socket
 import struct
 
-from conftest import HomeAssistant, ask_camera
+from conftest import NUMBER, HomeAssistant, ask_camera
 import pytest
 
 # The logins Vyzio recorded with a real camera, private values replaced by neutral
@@ -30,17 +28,28 @@ def test_home_assistant_should_be_the_pinned_version_when_the_bench_runs(
     assert version == os.environ["HOME_ASSISTANT_VERSION"]
 
 
-def test_steps_should_follow_one_another_when_two_arrows_are_pressed_together(
+def test_names_should_hold_no_device_number_when_the_camera_is_added(
     home_assistant: HomeAssistant,
 ) -> None:
     home_assistant.add_camera()
 
-    with ThreadPoolExecutor() as fingers:
-        errors = list(fingers.map(home_assistant.press, ["Pan left", "Tilt up"]))
-
-    asked = [packet["asked"] for packet in json.loads(ask_camera("journal"))]
-    assert errors == [None, None]
-    assert asked in (["left", "stop", "up", "stop"], ["up", "stop", "left", "stop"])
+    # Home Assistant logs these names, and their owner shows them around.
+    names = [
+        *(
+            entry["title"]
+            for entry in home_assistant.get("config/config_entries/entry")
+        ),
+        *(
+            device["name"] or ""
+            for device in home_assistant.ask("config/device_registry/list")
+        ),
+        *(
+            entity["entity_id"]
+            for entity in home_assistant.ask("config/entity_registry/list")
+        ),
+    ]
+    assert [name for name in names if str(NUMBER) in name] == []
+    assert any(name.startswith("button.v380_") for name in names)
 
 
 def test_camera_should_be_asked_once_when_it_refused_the_password_before(

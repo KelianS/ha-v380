@@ -17,7 +17,7 @@ NUMBER = 12345678
 
 
 def ask_camera(what: str) -> str:
-    """Read the simulated camera's "journal" or "refusals", or change it."""
+    """Ask the hand the bench has on the simulated camera."""
     answer = requests.get(f"http://camera:9999/{what}", timeout=30)
     answer.raise_for_status()
     return answer.text
@@ -51,6 +51,13 @@ class HomeAssistant:
         response = self._session.delete(f"{HOME_ASSISTANT}/api/{path}", timeout=60)
         response.raise_for_status()
 
+    def is_running(self) -> bool:
+        """Whether it has finished starting."""
+        try:
+            return self.get("config")["state"] == "RUNNING"
+        except requests.RequestException:
+            return False
+
     def ask(self, question: str, **details: Any) -> Any:
         """Ask what the pages ask."""
         answer = self._ask(question, **details)
@@ -63,20 +70,30 @@ class HomeAssistant:
         dialog.answer(**({"host": socket.gethostbyname("camera")} | ACCOUNT | answers))
         return dialog
 
-    def press(self, arrow: str) -> dict[str, Any] | None:
-        """Press a button of the camera, and return the error shown, if any."""
-        [button] = [
+    def named(self, name: str) -> str:
+        """Return what the camera has under this name."""
+        [named] = [
             entity["entity_id"]
             for entity in self.ask("config/entity_registry/list")
-            if entity["platform"] == "v380" and entity["original_name"] == arrow
+            if entity["platform"] == "v380" and entity["original_name"] == name
         ]
+        return named
+
+    def act(self, action: str, on: str, **details: Any) -> dict[str, Any] | None:
+        """Do what a press or a typed value does, and return the error shown, if any."""
+        domain, service = action.split(".")
         answer = self._ask(
             "call_service",
-            domain="button",
-            service="press",
-            target={"entity_id": button},
+            domain=domain,
+            service=service,
+            target={"entity_id": on},
+            service_data=details,
         )
         return answer.get("error")
+
+    def press(self, arrow: str) -> dict[str, Any] | None:
+        """Press a button of the camera, and return the error shown, if any."""
+        return self.act("button.press", self.named(arrow))
 
     def _ask(self, question: str, **details: Any) -> dict[str, Any]:
         link = websocket.create_connection(
@@ -145,11 +162,7 @@ def home_assistant() -> HomeAssistant:
     )
     token.raise_for_status()
     signed_in = HomeAssistant(token.json()["access_token"])
-    wait_for(
-        lambda: signed_in.get("config")["state"] == "RUNNING",
-        "Home Assistant running",
-        seconds=180,
-    )
+    wait_for(signed_in.is_running, "Home Assistant running", seconds=180)
     return signed_in
 
 
@@ -160,5 +173,11 @@ def _nothing_left_behind(home_assistant: HomeAssistant) -> Iterator[None]:
     yield
     for entry in home_assistant.get("config/config_entries/entry?domain=v380"):
         home_assistant.delete(f"config/config_entries/entry/{entry['entry_id']}")
-    # Home Assistant must never log a password.
-    assert "fixture-" not in json.dumps(home_assistant.ask("system_log/list"))
+    # Home Assistant must never log an account, nor the number of a camera.
+    logged = json.dumps(
+        [
+            [line["name"], line["message"], line["exception"]]
+            for line in home_assistant.ask("system_log/list")
+        ]
+    )
+    assert [private for private in ("fixture-", str(NUMBER)) if private in logged] == []

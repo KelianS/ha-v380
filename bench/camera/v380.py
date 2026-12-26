@@ -1,13 +1,9 @@
 """Play a V380 camera: its login, its video and its head, on port 8800.
 
-The login answers hold what a real camera answered, with neutral values. Nobody
-recorded how a real camera opens its video: that part is what Vyzio's client reads.
-
-On port 8899, the ONVIF serial holds the device number. On port 9999, the bench
-reads what the head was asked, switches the camera off, hides its number, changes
-its password and counts the logins it refused.
+On port 8899, its ONVIF serial holds its number.
 """
 
+from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import secrets
@@ -34,23 +30,34 @@ FIRST_KEY = b"macrovideo+*#!^@"
 # A piece of video: 500 bytes, the only piece of its picture.
 FRAME = struct.pack("<BBxHHH3x", 0x7F, 1, 1, 0, 500) + bytes(500)
 FRAME_SECONDS = 0.05
+# The head obeys only who was sent this much video.
+FRAMES_BEFORE = 5
 
-# Pan then tilt, as seen on the picture.
+# The packets of Vyzio's client, byte for byte: pan then tilt, as seen on the picture.
 ASKED = {
-    struct.pack("<I6H", 0xAA, 1000, 1000, pan, tilt, 0, 1): asked
-    for asked, (pan, tilt) in {
-        "stop": (1000, 1000),
-        "left": (1001, 1000),
-        "right": (1002, 1000),
-        "up": (1000, 1003),
-        "down": (1000, 1004),
+    bytes.fromhex(f"aa000000e803e803{turn}00000100"): asked
+    for asked, turn in {
+        "stop": "e803e803",
+        "left": "e903e803",
+        "right": "ea03e803",
+        "up": "e803eb03",
+        "down": "e803ec03",
     }.items()
 }
 
-DEVICE_INFORMATION = f"""<?xml version="1.0" encoding="UTF-8"?>
+# Nobody measured what ends a move of the real head. The three heads it may be,
+# and what stops each: the last one turns a moment for each packet, then stops alone.
+HEADS = {
+    "turns until it is told to stop": "stop",
+    "turns until the line closes": "closed",
+    "turns a moment for each packet": None,
+}
+MOMENT_SECONDS = 0.1
+
+DEVICE_INFORMATION = """<?xml version="1.0" encoding="UTF-8"?>
 <SOAP-ENV:Envelope xmlns:SOAP-ENV="http://www.w3.org/2003/05/soap-envelope" xmlns:tds="http://www.onvif.org/ver10/device/wsdl">
 <SOAP-ENV:Body><tds:GetDeviceInformationResponse><tds:Manufacturer>IPCAM</tds:Manufacturer><tds:Model>IPCAM</tds:Model>
-<tds:FirmwareVersion>HS-Camera_No1</tds:FirmwareVersion><tds:SerialNumber>{NUMBER:012x}</tds:SerialNumber>
+<tds:FirmwareVersion>HS-Camera_No1</tds:FirmwareVersion><tds:SerialNumber>{number:012x}</tds:SerialNumber>
 <tds:HardwareId>00000000-0000-4000-8000-000000000001</tds:HardwareId></tds:GetDeviceInformationResponse>
 </SOAP-ENV:Body></SOAP-ENV:Envelope>"""
 
@@ -60,17 +67,23 @@ class Camera:
 
     def __init__(self) -> None:
         """Start as out of its box."""
+        self.number = NUMBER
         self.password = PASSWORD
         self.hides_its_number = False
         self.refusals = 0
-        self.journal: list[dict[str, str | float]] = []
+        self.heard: list[tuple[str, float]] = []
         self._tickets: set[int] = set()
 
     def log_in(self, frame: bytes) -> bytes:
         """Answer a login: a ticket for its own account, a refusal for any other."""
-        number, username, key, secret = struct.unpack_from("<I32x32s16s16s", frame, 13)
-        if number != NUMBER:
+        *start, number, username, key, secret = struct.unpack_from(
+            "<IBII32x32s16s16s", frame, 4
+        )
+        if number != self.number:
             return _logged_in(WRONG_NUMBER)
+        if start != [1022, 2, 1]:
+            # No recorded login starts otherwise: what a camera answers is not known.
+            return b""
         password = _decrypt(FIRST_KEY, _decrypt(key, secret))
         account = username.rstrip(b"\0"), password.rstrip(b"\0")
         if account != (USERNAME.encode(), self.password.encode()):
@@ -78,20 +91,38 @@ class Camera:
             return _logged_in(REFUSED)
         ticket = secrets.randbits(32) or 1
         self._tickets.add(ticket)
-        answer = bytearray(_logged_in(ACCEPTED, ticket))
-        struct.pack_into("<32sI", answer, 27, f"{NUMBER}.nvdvr.net".encode(), NUMBER)
-        return bytes(answer)
+        return _logged_in(ACCEPTED, ticket)
 
     def opens_video(self, frame: bytes) -> bool:
-        """Whether the video is asked with the number and a ticket of the camera."""
-        number, ticket = struct.unpack_from("<I6xI", frame, 4)
-        return number == NUMBER and ticket in self._tickets
+        """Whether the video is asked as Vyzio's client asks it, with a ticket."""
+        number, rate, ticket, *end = struct.unpack_from("<I4xHI4xII", frame, 4)
+        asked = [number, rate, *end]
+        return ticket in self._tickets and asked == [self.number, 20, 4097, 1]
 
-    def hear(self, packet: bytes) -> None:
-        """Note what the head is asked, and when."""
-        self.journal.append(
-            {"asked": ASKED.get(packet, packet.hex()), "at": time.monotonic()}
-        )
+    def hear(self, asked: str) -> None:
+        """Note what the head is asked, or that its line closed, and when."""
+        self.heard.append((asked, time.monotonic()))
+
+
+def moves(heard: list[tuple[str, float]], stops: str | None) -> list[dict]:
+    """Return where a head turned and for how long, None when it still turns."""
+    turned: list[list] = []
+    for asked, at in heard:
+        turning = turned and (turned[-1][2] is None or turned[-1][2] > at)
+        if asked in ("stop", "closed"):
+            if turning and asked == stops:
+                turned[-1][2] = at
+        elif turning and asked == turned[-1][0]:
+            if not stops:
+                turned[-1][2] = at + MOMENT_SECONDS
+        else:
+            if turning:
+                turned[-1][2] = at
+            turned.append([asked, at, None if stops else at + MOMENT_SECONDS])
+    return [
+        {"turned": way, "seconds": until and until - since}
+        for way, since, until in turned
+    ]
 
 
 def _logged_in(verdict: int, ticket: int = 0) -> bytes:
@@ -117,24 +148,32 @@ class Line(socketserver.BaseRequestHandler):
 
     def handle(self) -> None:
         """Answer the first message, then play the video if it asked for it."""
+        watched = camera
         frame = _read(self.request, 256)
         command = int.from_bytes(frame[:4], "little") if frame else None
         if command == LOG_IN:
-            self.request.sendall(camera.log_in(frame))
-        elif command == OPEN_VIDEO and camera.opens_video(frame):
+            self.request.sendall(watched.log_in(frame))
+        elif command == OPEN_VIDEO and watched.opens_video(frame):
             self.request.sendall(struct.pack("<ii24x", VIDEO_OPENED, VIDEO_TOKEN))
             start = _read(self.request, 256)
             if start and struct.unpack_from("<ii", start) == (START_VIDEO, VIDEO_TOKEN):
-                self._play()
+                with suppress(OSError):
+                    self._play(watched)
+                watched.hear("closed")
 
-    def _play(self) -> None:
+    def _play(self, watched: Camera) -> None:
+        sent, next_frame = 0, time.monotonic()
         while True:
-            if not select.select([self.request], [], [], FRAME_SECONDS)[0]:
+            wait = max(0, next_frame - time.monotonic())
+            if not select.select([self.request], [], [], wait)[0]:
                 self.request.sendall(FRAME)
-            elif packet := _read(self.request, 16):
-                camera.hear(packet)
-            else:
+                sent, next_frame = sent + 1, next_frame + FRAME_SECONDS
+            elif not (packet := _read(self.request, 16)):
                 return
+            elif sent < FRAMES_BEFORE:
+                watched.hear("before the video")
+            else:
+                watched.hear(ASKED.get(packet, packet.hex()))
 
 
 class Onvif(BaseHTTPRequestHandler):
@@ -145,7 +184,8 @@ class Onvif(BaseHTTPRequestHandler):
         asked = self.rfile.read(int(self.headers["Content-Length"]))
         if camera.hides_its_number or b"GetDeviceInformation" not in asked:
             return _send(self, 400, "")
-        return _send(self, 200, DEVICE_INFORMATION, "application/soap+xml")
+        serial = DEVICE_INFORMATION.format(number=camera.number)
+        return _send(self, 200, serial, "application/soap+xml")
 
 
 class Control(BaseHTTPRequestHandler):
@@ -154,11 +194,14 @@ class Control(BaseHTTPRequestHandler):
     power: list[socketserver.BaseServer] = []
 
     def do_GET(self) -> None:
-        """Read /journal or /refusals, or act: /new, /off, /hide, /password/<new>."""
+        """Tell what happened to the camera, or change it."""
         global camera
         match self.path.strip("/").split("/"):
-            case ["journal"]:
-                return _send(self, 200, json.dumps(camera.journal))
+            case ["head"]:
+                heads = {
+                    head: moves(camera.heard, stops) for head, stops in HEADS.items()
+                }
+                return _send(self, 200, json.dumps(heads))
             case ["refusals"]:
                 return _send(self, 200, str(camera.refusals))
             case ["new"]:
@@ -170,6 +213,8 @@ class Control(BaseHTTPRequestHandler):
                 camera.hides_its_number = True
             case ["password", new]:
                 camera.password = new
+            case ["number", new]:
+                camera.number = int(new)
             case _:
                 return _send(self, 404, "")
         return _send(self, 200, "")
