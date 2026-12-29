@@ -1,8 +1,10 @@
 {
   "domain": "v380_local",
   "name": "V380 Local",
+  "categories": ["security_safety.cameras"],
   "codeowners": ["@KelianS"],
   "config_flow": true,
+  "connectivity": ["network"],
   "documentation": "https://github.com/KelianS/ha-v380-local",
   "integration_type": "device",
   "iot_class": "assumed_state",
