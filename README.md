@@ -21,15 +21,16 @@ You type the address of the camera and its account. You get four buttons, named 
 names those of Tapo cameras: **Pan left**, **Pan right**, **Tilt up** and **Tilt down**. A press turns
 the head for 0.3 second, then stops it. **Step duration** changes that time.
 
-Nothing else: the picture stays with ONVIF. The camera is only spoken to when you press.
+Nothing else: the picture stays with ONVIF. Once added, the camera is only spoken to when you press.
 
+<!-- ha-marketplace:exclude-start -->
 ## Install
 
-From the Marketplace (HACS):
-[open this repository in it](https://my.home-assistant.io/redirect/hacs_repository/?owner=KelianS&repository=ha-v380-local&category=integration),
-then download.
+Search **V380 Local** in **Settings > Marketplace**, then install it: its setup opens by itself. Until
+it is listed there,
+[open this repository in it](https://my.home-assistant.io/redirect/hacs_repository/?owner=KelianS&repository=ha-v380-local&category=integration).
 
-Or from the folder of your Home Assistant configuration:
+Or by hand, from the folder of your Home Assistant configuration:
 
 ```sh
 rm -rf custom_components/v380_local
@@ -40,8 +41,9 @@ curl -L https://github.com/KelianS/ha-v380-local/archive/main.tar.gz |
 Restart Home Assistant, then go to **Settings > Devices & services > Add integration** and pick
 **V380 Local**.
 
-To update: the same, and a restart. To remove it: delete your cameras on that same page, delete the
-folder, restart.
+To update by hand: the same, and a restart. To remove it: delete your cameras on that same page,
+uninstall it in the Marketplace or delete the folder, restart.
+<!-- ha-marketplace:exclude-end -->
 
 ## What is proven
 
